@@ -1,0 +1,1104 @@
+{
+  "name": "TCG eBay Listing Tool",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "0733b11d-c0cd-4531-b6c4-df0c860d4156",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "searchMethod": "query",
+        "queryString": "'' in parents and trashed = false",
+        "returnAll": true,
+        "filter": {},
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        208,
+        0
+      ],
+      "id": "e7fe82b1-b7fd-44e3-99d2-3e6293a6bd18",
+      "name": "Search files and folders",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "exPD7ip7ksa1Velq",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        416,
+        0
+      ],
+      "id": "36d09294-4fcf-4818-b3b6-5f484ac5eb76",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "=",
+          "mode": "id"
+        },
+        "options": {
+          "binaryPropertyName": "=",
+          "fileName": "="
+        }
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        640,
+        0
+      ],
+      "id": "6e1c9344-22f2-40a9-ba88-60b749d3a74b",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "exPD7ip7ksa1Velq",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "Ich benötige von dieser Karte\n\n- Name\n- Name auf englisch ist ohne extra Bezeichnung\n- Kartennummer, füge nie 0 hinzu um einen Platz zu halten. Gib die reine Zahl aus. Falls eine Karte eine Nummerierung wie \"GG40/GG70\" enthalten sollte MUSS dein output wie folgt sein \"GG40/70\". Die zweite Zahl darf keine Buchstaben enthalten. \n- Sprache der Karte\n- HP oder KP nur wenn vorhanden\n\n1. name\n2. english_name\n3. kartennummer\n4. sprache\n5. hp\n\n<output format>\n Respond in JSON only and do not use \"```json\" in your response.\n\n<warnings>\nachte genau auf die nummer der karte, vergissere dich dass du die richtige nummer kommunzierst\n\n<example>\n\n{\n  \"name\": \"Zamazenta\",\n  \"kartennummer\": \"212/202\",\n  \"english_name\": \"Zamazenta\",\n  \"sprache\": \"deutsch\",\n  \"hp\": \"230\"\n}\n\n\n{\n  \"name\": \"Glaziola VSTAR\",\n  \"kartennummer\": \"GG40/GG70\",\n  \"english_name\": \"Glaceon\",\n  \"sprache\": \"english\",\n  \"hp\": \"260\"\n} \n\n\n{\n  \"name\": \"Turtok ex\",\n  \"kartennummer\": \"9/165\",\n  \"english_name\": \"Blastoise\",\n  \"sprache\": \"english\",\n  \"hp\": \"330\"\n} \n\n\n{\n  \"name\": \"Full Heal\",\n  \"kartennummer\": \"111/130\",\n  \"english_name\": \"Full Heal\",\n  \"sprache\": \"english\"\n} \n\n\n{\n  \"name\": \"Glaziola VSTAR\",\n  \"kartennummer\": \"GG40/70\",\n  \"english_name\": \"Glaceon\",\n  \"sprache\": \"english\",\n  \"hp\": \"260\"\n} ",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        848,
+        0
+      ],
+      "id": "96071a06-5b23-496d-9ead-489312d073f3",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o",
+          "mode": "list",
+          "cachedResultName": "gpt-4o"
+        },
+        "options": {
+          "responseFormat": "json_object"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        848,
+        192
+      ],
+      "id": "cfd72255-64b0-40c5-805f-31b72bc32430",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "SL3oveq9ExUQuBZF",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "04623df6-d833-412e-a990-3abbfdb303cd",
+              "leftValue": "={{ $('AI Agent').item.json.output }}",
+              "rightValue": "kartennummer",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "77871952-1916-4954-84ad-44214c18b6f4",
+              "leftValue": "={{ $('AI Agent').item.json.output }}",
+              "rightValue": "name",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1408,
+        0
+      ],
+      "id": "2fd74950-1fec-45be-b597-c81e751fc584",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "78194569-fdb3-45bb-9789-3c778599441c",
+              "name": "name",
+              "value": "={{ $('Code1').item.json.name }}",
+              "type": "string"
+            },
+            {
+              "id": "60b9f916-49f8-42bb-b608-071f973a3764",
+              "name": "kartennummer",
+              "value": "={{ $json.data[0].number }}",
+              "type": "string"
+            },
+            {
+              "id": "5941a72f-6cf0-403c-bcc2-59e8012f9508",
+              "name": "kartenset",
+              "value": "={{ $json.data[0].expansion.name }}",
+              "type": "string"
+            },
+            {
+              "id": "b72a121e-c590-457c-9e32-e1642e5181d6",
+              "name": "serie",
+              "value": "={{ $json.data[0].expansion.series }}",
+              "type": "string"
+            },
+            {
+              "id": "fcced38e-e073-4be9-b95f-b59f70e7555a",
+              "name": "kartennummerTotal",
+              "value": "={{ $json.data[0].expansion.printed_total }}",
+              "type": "number"
+            },
+            {
+              "id": "e1b9dde6-8b7a-4a71-9242-b59d71fa49f5",
+              "name": "rarity",
+              "value": "={{ $json.data[0].rarity_code }}",
+              "type": "string"
+            },
+            {
+              "id": "8ebb5066-9a33-4c57-a1f3-107e8ee1a6fe",
+              "name": "bildGross",
+              "value": "={{ $json.data[0].images[0].large }}",
+              "type": "string"
+            },
+            {
+              "id": "f5a51533-8a28-4db4-b47a-6468f4e84f22",
+              "name": "preisNM",
+              "value": "={{ $json.data[0].variants[0].prices[0].market }}",
+              "type": "number"
+            },
+            {
+              "id": "54a66b00-510e-4381-8150-4339e0ff4763",
+              "name": "preisLP",
+              "value": "={{ $json.data[0].variants[0].prices[1].market }}",
+              "type": "number"
+            },
+            {
+              "id": "eb3a6911-86ae-422c-8173-2a27a32cde96",
+              "name": "id",
+              "value": "={{ $json.data[0].id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1840,
+        0
+      ],
+      "id": "ac02ec09-32ce-4a75-83a0-7cabfed41453",
+      "name": "API Call Data Set1"
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "1k57rm_9I83Zcx8ju-IqGt1uKnesw31a7",
+          "mode": "list",
+          "cachedResultName": "white_canvas.png",
+          "cachedResultUrl": "https://drive.google.com/file/d/1k57rm_9I83Zcx8ju-IqGt1uKnesw31a7/view?usp=drivesdk"
+        },
+        "options": {
+          "binaryPropertyName": "white_Canvas",
+          "fileName": "white_Canvas"
+        }
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        2048,
+        0
+      ],
+      "id": "c2f0dba0-aa25-491c-bd6e-8643be8ed20b",
+      "name": "White Canvas",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "exPD7ip7ksa1Velq",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2272,
+        0
+      ],
+      "id": "5ddf20e5-de24-4022-9378-0ecf0b067e09",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "operation": "composite",
+        "dataPropertyName": "white_Canvas",
+        "dataPropertyNameComposite": "={{ $('Download file').item.json.id }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.editImage",
+      "typeVersion": 1,
+      "position": [
+        2480,
+        0
+      ],
+      "id": "8c326ab2-6bfe-43cd-b18a-7281b5782bb7",
+      "name": "Edit Image"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.bildGross }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2688,
+        0
+      ],
+      "id": "a14f6351-df16-4f3a-b0a4-2dfd02d21d62",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "operation": "composite",
+        "dataPropertyName": "white_Canvas",
+        "dataPropertyNameComposite": "data",
+        "positionX": 1300,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.editImage",
+      "typeVersion": 1,
+      "position": [
+        2896,
+        0
+      ],
+      "id": "b0919a57-0eb8-42d6-9e2e-eefd409668d4",
+      "name": "Edit Image1"
+    },
+    {
+      "parameters": {
+        "operation": "resize",
+        "dataPropertyName": "white_Canvas",
+        "width": 1500,
+        "height": 1000,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.editImage",
+      "typeVersion": 1,
+      "position": [
+        3104,
+        0
+      ],
+      "id": "e81e5f86-767f-43fc-84d5-23a403947b59",
+      "name": "Edit Image2"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "Vergleiche die zwei Karten auf diesem Bild whiteCanvas ob es sich um dieselbe Karte handelt ungeachtet der dem Sprachunterschied\n\nAntwort nur mit True oder False \n\nTrue wenn es dieselbe Karte ist \nFalse wenn es sich um ein andere Karte handelt \n\nDie Sprache der Karte ist egal\n\nAchte auf die KP oder HP Anzahl, auf die Kartennummer, auf das Set Symbol. und als wichtigstes auf dasselbe abgebildete Bild und die Figur auf der Karte. \n\nz.B. \n\nBlastoise ex \n009/165\nHP 330\n\nist dasselbe wie \n\nTurtok ex\n009/165\nKP 330\n\n<output format>\n\nTrue \n\nor\n\nFalse",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        3312,
+        0
+      ],
+      "id": "9d418f04-d9ea-4d99-8b2d-672cfaa5e919",
+      "name": "AI Agent1"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o",
+          "mode": "list",
+          "cachedResultName": "gpt-4o"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        3312,
+        176
+      ],
+      "id": "c0745931-5a65-49f3-a8ff-133810aa9238",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "SL3oveq9ExUQuBZF",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "5f5bd42e-dccb-4a34-9234-5359a3d9ab9d",
+              "leftValue": "={{ $json.output }}",
+              "rightValue": "True",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "0d5171d2-8e5a-4da2-a376-67b618f92f5c",
+              "leftValue": "={{ $('API Call Data Set1').item.json.preisNM }}",
+              "rightValue": 0.99,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3664,
+        0
+      ],
+      "id": "20444a60-5ea1-402a-87ba-05132c25123f",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "operation": "move",
+        "fileId": {
+          "__rl": true,
+          "value": "=",
+          "mode": "id"
+        },
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "1Q3J0-3bIDcJNF16ybgxxU_1HJ9S_oeIP",
+          "mode": "list",
+          "cachedResultName": "TCG done",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1Q3J0-3bIDcJNF16ybgxxU_1HJ9S_oeIP"
+        }
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        3920,
+        0
+      ],
+      "id": "80d50c9c-d59b-45e4-ab0e-86140f0cc2d4",
+      "name": "Move file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "exPD7ip7ksa1Velq",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "move",
+        "fileId": {
+          "__rl": true,
+          "value": "=",
+          "mode": "id"
+        },
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "1Hj-RVybHXg_ju82c_7-xMbJy1VQnr42T",
+          "mode": "list",
+          "cachedResultName": "Condition False",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1Hj-RVybHXg_ju82c_7-xMbJy1VQnr42T"
+        }
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        3920,
+        144
+      ],
+      "id": "ea93df4e-9fc5-4827-b0c9-4abca008918d",
+      "name": "Move file1",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "exPD7ip7ksa1Velq",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "567d948e-fa15-47f4-b366-11c18022e66d",
+              "name": "title",
+              "value": "=Pokemon {{ $('Code1').item.json.name }} {{ $('API Call Data Set1').item.json.kartennummer }}/{{ $('API Call Data Set1').item.json.kartennummerTotal }} - {{ $('API Call Data Set1').item.json.kartenset }} - {{ $('API Call Data Set1').item.json.serie }}",
+              "type": "string"
+            },
+            {
+              "id": "f721638c-bc59-4713-907a-4f2a88edbc87",
+              "name": "titleDescription",
+              "value": "NM Zustand",
+              "type": "string"
+            },
+            {
+              "id": "0e8b9092-78ad-46b6-b4af-70577e5fe6b9",
+              "name": "price",
+              "value": "={{ $('API Call Data Set1').item.json.preisNM }}",
+              "type": "string"
+            },
+            {
+              "id": "c30840b9-6edb-4e20-8089-f73ffb3b290c",
+              "name": "currency",
+              "value": "EUR",
+              "type": "string"
+            },
+            {
+              "id": "02294b4f-7bc6-4e69-bd5b-8ceb07099070",
+              "name": "condition",
+              "value": "USED",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        4128,
+        0
+      ],
+      "id": "c85800ce-92e1-4cf0-a9f6-694dc8a3cc6a",
+      "name": "eBay Daten-Set"
+    },
+    {
+      "parameters": {
+        "url": "https://api.scrydex.com/pokemon/v1/cards",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{'name:\"' + $json.english_name + '\" number:\"' + $json.kartennummer.split('/')[0] + '\" expansion.printed_total:' + $json.kartennummer.split('/')[1]}}"
+            },
+            {
+              "name": "include",
+              "value": "prices"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Api-Key"
+            },
+            {
+              "name": "X-Team-ID"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1632,
+        0
+      ],
+      "id": "2e30753b-526b-4726-91e2-92f7c9ea7468",
+      "name": "scrydex.com"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.ebay.com/identity/v1/oauth2/token",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Basic"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/x-www-form-urlencoded"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "grant_type",
+              "value": "refresh_token"
+            },
+            {
+              "name": "refresh_token"
+            },
+            {
+              "name": "scope",
+              "value": "https://api.ebay.com/oauth/api_scope/sell.account"
+            },
+            {
+              "name": "scope",
+              "value": "https://api.ebay.com/oauth/api_scope/sell.inventory"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4544,
+        0
+      ],
+      "id": "40a81556-8d81-448f-88bf-0986c1b6b409",
+      "name": "User Token Refresher"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.ebay.com/sell/inventory/v1/offer",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer "
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Content-Language",
+              "value": "de-DE"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"sku\": \"{{ $('Code').item.json.sku }}\",\n  \"marketplaceId\": \"EBAY_DE\",\n  \"format\": \"FIXED_PRICE\",\n  \"availableQuantity\": 1,\n  \"categoryId\": \"183454\",\n  \"listingDescription\": \"{{ $('eBay Daten-Set').item.json.titleDescription }}\",\n  \"listingDuration\": \"GTC\",\n  \"listingPolicies\": {\n    \"fulfillmentPolicyId\": \"\",\n    \"paymentPolicyId\": \"\",\n    \"returnPolicyId\": \"\"\n  },\n  \"merchantLocationKey\": \"\",\n  \"pricingSummary\": {\n    \"price\": {\n      \"currency\": \"{{ $('Code').item.json.currency }}\",\n      \"value\": \"{{ $('Code').item.json.price }}\"\n    }\n  },\n  \"includeCatalogProductDetails\": true\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4960,
+        0
+      ],
+      "id": "6cc4f846-8dc3-49b9-8d59-f7c38e6a3bdf",
+      "name": "3_Create_Offer1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.ebay.com/sell/inventory/v1/offer/{{ $json.offerId }}/publish",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer "
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Content-Language",
+              "value": "de-DE"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5168,
+        0
+      ],
+      "id": "69af7481-c366-444f-9720-610ee5fbb55c",
+      "name": "4_Publish_Offer"
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "=https://api.ebay.com/sell/inventory/v1/inventory_item/{{ $('Code').item.json.sku }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer "
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Content-Language",
+              "value": "de-DE"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"availability\": {\n    \"shipToLocationAvailability\": {\n      \"quantity\": 1\n    }\n  },\n  \"condition\": \"USED_VERY_GOOD\",\n  \"conditionDescription\": \"Near Mint or Better\",\n  \"conditionDescriptors\": [\n    {\n      \"name\": \"40001\",\n      \"values\": [\"400010\"]\n    }\n  ],\n  \"product\": {\n    \"aspects\": {\n      \"Spiel\": [\"Pokemon TCG\"],\n      \"Brand\": [\"Pokemon\"],\n      \"Card Name\": [\"{{ $node['Code1'].json['name'] }}\"],\n      \"Language\": [\"{{ $node['Code1'].json['sprache'] }}\"],\n      \"Card Number\": [\"{{ $node['Code1'].json['kartennummer'] }}\"]\n    },\n    \"brand\": \"Pokemon\",\n    \"description\": \"{{ $('eBay Daten-Set').item.json.titleDescription }}\",\n    \"imageUrls\": [\n      \"{{ $node['Code1'].json['publicImageUrl'] }}\"\n    ],\n    \"mpn\": \"{{ $node['Code1'].json['kartennummer'] }}\",\n    \"title\": \"{{ $('eBay Daten-Set').item.json.title }}\"\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4752,
+        0
+      ],
+      "id": "4486037e-031c-49f1-a73f-dbe9891ba073",
+      "name": "2_Create_Inventory_Item"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Nimm die gesamte Liste der ankommenden Items (beide Inputs)\nconst items = $input.all();\n\n// === WICHTIG: Extrahiere die File-ID aus dem richtigen Knoten ===\n// Wir greifen explizit auf den Output des 'Download file'-Knotens zu\n// und holen uns die ID des ersten (und einzigen) Eintrags.\nconst fileId = $('Download file').first().json.id;\n\n// Gehe durch jedes einzelne Item in der Liste\n// (Hier wird die Schleife nur einmal laufen, da nur 1 Item vom Analysten kommt)\nfor (const item of items) {\n  \n  // Stelle sicher, dass wir nur das Item vom Analysten verarbeiten\n  if (item.json.output) {\n    // --- TEIL 1: JSON PARSEN ---\n    const parsedData = JSON.parse(item.json.output);\n    item.json = parsedData;\n    \n    // --- TEIL 2: LINK BAUEN ---\n    // Baue den direkten Download-Link mit der oben geholten fileId\n    const directImageUrl = `https://drive.google.com/uc?export=view&id=${fileId}`;\n    \n    // Füge den Link zu den geparsten Daten hinzu\n    item.json.publicImageUrl = directImageUrl;\n  }\n}\n\n// Gib die Liste mit den komplett modifizierten Objekten zurück\n// Wir filtern leere Einträge heraus, falls der Download-Knoten auch durchkommt\nreturn items.filter(item => item.json.name);"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        0
+      ],
+      "id": "cd761a8e-9dc5-4a16-a4a7-d9722f3f764a",
+      "name": "Code1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Funktion, um einen zufälligen alphanumerischen Code zu generieren\nfunction generateRandomCode(length) {\n  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';\n  let result = '';\n  for (let i = 0; i < length; i++) {\n    result += chars.charAt(Math.floor(Math.random() * chars.length));\n  }\n  return result;\n}\n\n// Nimm alle ankommenden Items (vom \"eBay Daten-Set\")\nconst items = $input.all();\n\n// Greife explizit auf die Daten vom Pokémon API-Knoten zu\n// WICHTIG: Passe 'scrydex.com' an den exakten Namen Deines API-Knotens an!\nconst apiDataNode = $items('scrydex.com', 0, 0)[0];  // <-- n8n: erstes Item des HTTP-Nodes\nconst results = [];\n\n// Gehe durch jedes Item\nfor (const [index, item] of items.entries()) {\n  // Greife auf die ID aus den API-Daten zu, indem wir den Index abgleichen\n  const apiId = apiDataNode?.json?.data?.[index]?.id ?? 'NOID';\n  \n  // Generiere den zufälligen Teil der SKU\n  const randomPart = generateRandomCode(9);\n  \n  // === NEUE ZEILE START ===\n  // Generiere den einzigartigen Zeitstempel-Teil\n  const timestampPart = Date.now();\n  // === NEUE ZEILE ENDE ===\n\n  // === GEÄNDERTE ZEILE START ===\n  // Setze die finale, dreiteilige SKU zusammen\n  const sku = `${apiId}-${randomPart}-${timestampPart}`;\n  // === GEÄNDERTE ZEILE ENDE ===\n  \n  // Füge die neue SKU zu den bestehenden JSON-Daten hinzu\n  item.json.sku = sku;\n  \n  // Füge das modifizierte Item zur Ergebnisliste hinzu\n  results.push(item);\n}\n\n// Gib die erweiterte Liste zurück\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4336,
+        0
+      ],
+      "id": "98580097-0ece-46b6-8275-d6cd40626133",
+      "name": "Code"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Search files and folders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search files and folders": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Code1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "scrydex.com",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API Call Data Set1": {
+      "main": [
+        [
+          {
+            "node": "White Canvas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "White Canvas": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Edit Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Image": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Edit Image1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Image1": {
+      "main": [
+        [
+          {
+            "node": "Edit Image2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Image2": {
+      "main": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Move file",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Move file1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Move file1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Move file": {
+      "main": [
+        [
+          {
+            "node": "eBay Daten-Set",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "eBay Daten-Set": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "scrydex.com": {
+      "main": [
+        [
+          {
+            "node": "API Call Data Set1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "User Token Refresher": {
+      "main": [
+        [
+          {
+            "node": "2_Create_Inventory_Item",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3_Create_Offer1": {
+      "main": [
+        [
+          {
+            "node": "4_Publish_Offer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2_Create_Inventory_Item": {
+      "main": [
+        [
+          {
+            "node": "3_Create_Offer1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code1": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "User Token Refresher",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4_Publish_Offer": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "32274adf-6ce6-4430-b5c1-394ac785ecf5",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "583e9cdfed21f48c933ed0795ee31655cae3b2f7af91c3d691faffd2c7f61d57"
+  },
+  "id": "07b4xDjOwnlYPbwW",
+  "tags": []
+}
